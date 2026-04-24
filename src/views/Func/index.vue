@@ -1,6 +1,11 @@
 <template>
   <!-- 功能区域 -->
-  <div :class="store.mobileFuncState ? 'function mobile' : 'function'">
+  <div
+    ref="funcRef"
+    :class="[store.mobileFuncState ? 'function mobile' : 'function', { 'drag-enabled': dragMode }]"
+    :data-draggable-id="elementId"
+    @mousedown="handleMouseDown"
+  >
     <el-row :gutter="20">
       <el-col :span="12">
         <div class="left">
@@ -34,17 +39,20 @@ import { mainStore } from "@/store";
 import Music from "@/components/Music.vue";
 import Hitokoto from "@/components/Hitokoto.vue";
 import Weather from "@/components/Weather.vue";
+import { useElementDraggable } from "@/utils/draggable.js";
 
 const store = mainStore();
+const elementId = "element-func";
 
-// 当前时间
+const funcRef = ref(null);
+
+const { dragMode, handleMouseDown, applySavedLayout } = useElementDraggable(elementId, funcRef);
+
 const currentTime = ref({});
 const timeInterval = ref(null);
 
-// 播放器 id
 const playerHasId = import.meta.env.VITE_SONG_ID;
 
-// 更新时间
 const updateTimeData = () => {
   currentTime.value = getCurrentTime();
 };
@@ -52,6 +60,7 @@ const updateTimeData = () => {
 onMounted(() => {
   updateTimeData();
   timeInterval.value = setInterval(updateTimeData, 1000);
+  applySavedLayout();
 });
 
 onBeforeUnmount(() => {
@@ -145,6 +154,11 @@ onBeforeUnmount(() => {
         white-space: nowrap;
       }
     }
+  }
+
+  &.drag-enabled {
+    cursor: move;
+    user-select: none;
   }
 }
 </style>
