@@ -17,8 +17,8 @@
       </Transition>
       <div class="container" v-show="!store.backgroundShow">
         <section class="all" v-show="!store.setOpenState">
-          <MainLeft :drag-mode="store.dragMode" @position-change="handlePositionChange" />
-          <MainRight v-show="!store.boxOpenState" :drag-mode="store.dragMode" @position-change="handlePositionChange" />
+          <MainLeft />
+          <MainRight v-show="!store.boxOpenState" />
           <Box v-show="store.boxOpenState" />
         </section>
         <section class="more" v-show="store.setOpenState" @click="store.setOpenState = false">
@@ -45,6 +45,7 @@
 <script setup>
 import { helloInit, checkDays } from "@/utils/getTime.js";
 import { HamburgerButton, CloseSmall } from "@icon-park/vue-next";
+import { ElMessageBox } from "element-plus";
 import { mainStore } from "@/store";
 import { Icon } from "@vicons/utils";
 import Loading from "@/components/Loading.vue";
@@ -61,20 +62,16 @@ import config from "@/../package.json";
 const store = mainStore();
 const layoutManager = useLayoutManager();
 
-// 存储元素位置
 const elementPositions = reactive({});
 
-// 页面宽度
 const getWidth = () => {
   store.setInnerWidth(window.innerWidth);
 };
 
-// 处理位置变化
-const handlePositionChange = (positionData) => {
+const updateElementPosition = (positionData) => {
   elementPositions[positionData.id] = positionData;
 };
 
-// 保存当前位置
 const saveCurrentPositions = () => {
   const elements = Object.values(elementPositions);
   if (elements.length === 0) {
@@ -94,19 +91,42 @@ const saveCurrentPositions = () => {
   });
 };
 
-// 重置布局
 const resetLayout = () => {
-  layoutManager.resetLayout();
-  store.setLayoutConfig(null);
-  elementPositions.value = {};
-  ElMessage({
-    message: "布局已重置，请刷新页面",
-    grouping: true,
-    duration: 2000,
-  });
+  ElMessageBox.confirm("确定要重置布局为默认吗？", "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  })
+    .then(() => {
+      layoutManager.resetLayout();
+      store.setLayoutConfig(null);
+      store.toggleDragMode(false);
+
+      const draggableElements = document.querySelectorAll("[data-draggable-id]");
+      draggableElements.forEach((el) => {
+        el.style.removeProperty("position");
+        el.style.removeProperty("left");
+        el.style.removeProperty("top");
+        el.style.removeProperty("width");
+        el.style.removeProperty("height");
+        el.style.removeProperty("z-index");
+        el.style.removeProperty("transform");
+        el.style.removeProperty("transition");
+      });
+
+      for (const key in elementPositions) {
+        delete elementPositions[key];
+      }
+
+      ElMessage({
+        message: "布局已重置，请刷新页面",
+        grouping: true,
+        duration: 2000,
+      });
+    })
+    .catch(() => {});
 };
 
-// 切换拖拽模式
 const toggleDragMode = (value) => {
   store.toggleDragMode(value);
   ElMessage({
@@ -116,17 +136,13 @@ const toggleDragMode = (value) => {
   });
 };
 
-// 加载完成事件
 const loadComplete = () => {
   nextTick(() => {
-    // 欢迎提示
     helloInit();
-    // 默哀模式
     checkDays();
   });
 };
 
-// 监听宽度变化
 watch(
   () => store.innerWidth,
   (value) => {
@@ -137,11 +153,13 @@ watch(
   },
 );
 
+provide("dragMode", computed(() => store.dragMode));
+provide("updateElementPosition", updateElementPosition);
+provide("layoutManager", layoutManager);
+
 onMounted(() => {
-  // 自定义鼠标
   cursorInit();
 
-  // 屏蔽右键
   document.oncontextmenu = () => {
     ElMessage({
       message: "为了浏览体验，本站禁用右键",
@@ -151,7 +169,6 @@ onMounted(() => {
     return false;
   };
 
-  // 鼠标中键事件
   window.addEventListener("mousedown", (event) => {
     if (event.button == 1) {
       store.backgroundShow = !store.backgroundShow;
@@ -162,11 +179,9 @@ onMounted(() => {
     }
   });
 
-  // 监听当前页面宽度
   getWidth();
   window.addEventListener("resize", getWidth);
 
-  // 控制台输出
   const styleTitle1 = "font-size: 20px;font-weight: 600;color: rgb(244,167,89);";
   const styleTitle2 = "font-size:12px;color: rgb(244,167,89);";
   const styleContent = "color: rgb(30,152,255);";
@@ -285,36 +300,35 @@ onBeforeUnmount(() => {
         width: calc(100% + 6px);
       }
       @media (min-width: 391px) {
-        // w 1201px ~ max
         padding-left: 0.7vw;
         padding-right: 0.25vw;
-        @media (max-width: 1200px) { // w 1101px ~ 1280px
+        @media (max-width: 1200px) {
           padding-left: 2.3vw;
           padding-right: 1.75vw;
         }
-        @media (max-width: 1100px) { // w 993px ~ 1100px
+        @media (max-width: 1100px) {
           padding-left: 2vw;
           padding-right: calc(2vw - 6px);
         }
-        @media (max-width: 992px) { // w 901px ~ 992px
+        @media (max-width: 992px) {
           padding-left: 2.3vw;
           padding-right: 1.7vw;
         }
-        @media (max-width: 900px) { // w 391px ~ 900px
+        @media (max-width: 900px) {
           padding-left: 2vw;
           padding-right: calc(2vw - 6px);
         }
       }
     }
     .menu {
-      top: 605.64px; // 721px * 0.84
-      left: 170.5px; // 391 * 0.5 - 25px
+      top: 605.64px;
+      left: 170.5px;
       @media (min-width: 391px) {
         left: calc(50% - 25px);
       }
     }
     .f-ter {
-      top: 675px; // 721px - 46px
+      top: 675px;
       @media (min-width: 391px) {
         padding-left: 6px;
       }
@@ -326,7 +340,7 @@ onBeforeUnmount(() => {
       width: 391px;
     }
     .menu {
-      left: 167.5px; // 391px * 0.5 - 28px
+      left: 167.5px;
     }
     .f-ter {
       width: 391px;

@@ -1,6 +1,12 @@
 <template>
   <!-- 基本信息 -->
-  <div class="message">
+  <div
+    ref="messageRef"
+    class="message"
+    :data-draggable-id="elementId"
+    :class="{ 'drag-enabled': dragMode }"
+    @mousedown="handleMouseDown"
+  >
     <!-- Logo -->
     <div class="logo">
       <img class="logo-img" :src="siteLogo" alt="logo" />
@@ -34,15 +40,20 @@ import { Icon } from "@vicons/utils";
 import { QuoteLeft, QuoteRight } from "@vicons/fa";
 import { Error } from "@icon-park/vue-next";
 import { mainStore } from "@/store";
-const store = mainStore();
+import { useElementDraggable } from "@/utils/draggable.js";
 
-// 主页站点logo
+const store = mainStore();
+const elementId = "element-message";
+
+const messageRef = ref(null);
+
+const { dragMode, handleMouseDown, applySavedLayout } = useElementDraggable(elementId, messageRef);
+
 const siteLogo = import.meta.env.VITE_SITE_MAIN_LOGO;
-// 站点链接
+
 const siteUrl = computed(() => {
   const url = import.meta.env.VITE_SITE_URL;
   if (!url) return "imsyy.top".split(".");
-  // 判断协议前缀
   if (url.startsWith("http://") || url.startsWith("https://")) {
     const urlFormat = url.replace(/^(https?:\/\/)/, "");
     return urlFormat.split(".");
@@ -50,13 +61,11 @@ const siteUrl = computed(() => {
   return url.split(".");
 });
 
-// 简介区域文字
 const descriptionText = reactive({
   hello: import.meta.env.VITE_DESC_HELLO,
   text: import.meta.env.VITE_DESC_TEXT,
 });
 
-// 切换右侧功能区
 const changeBox = () => {
   if (store.getInnerWidth >= 721) {
     store.boxOpenState = !store.boxOpenState;
@@ -72,7 +81,6 @@ const changeBox = () => {
   }
 };
 
-// 监听状态变化
 watch(
   () => store.boxOpenState,
   (value) => {
@@ -85,6 +93,10 @@ watch(
     }
   },
 );
+
+onMounted(() => {
+  applySavedLayout();
+});
 </script>
 
 <style lang="scss" scoped>
@@ -166,28 +178,10 @@ watch(
       pointer-events: none;
     }
   }
-  // @media (max-width: 390px) {
-  //   .logo {
-  //     flex-direction: column;
-  //     .logo-img {
-  //       display: none;
-  //     }
-  //     .name {
-  //       margin-left: 0;
-  //       height: auto;
-  //       transform: none;
-  //       text-align: center;
-  //       .bg {
-  //         font-size: 3.5rem;
-  //       }
-  //       .sm {
-  //         font-size: 1.4rem;
-  //       }
-  //     }
-  //   }
-  //   .description {
-  //     margin-top: 2.5rem;
-  //   }
-  // }
+
+  &.drag-enabled {
+    cursor: move;
+    user-select: none;
+  }
 }
 </style>

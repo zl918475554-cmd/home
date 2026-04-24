@@ -1,43 +1,60 @@
-import { ref, reactive, onUnmounted } from "vue";
+import { ref, reactive, onUnmounted, computed, inject } from "vue";
 
-export const useDraggable = () => {
+export const useElementDraggable = (elementId, elementRef) => {
+  const dragMode = inject("dragMode", computed(() => false));
+  const updateElementPosition = inject("updateElementPosition", () => {});
+  const layoutManager = inject("layoutManager", null);
+
   const isDragging = ref(false);
   const dragStartPos = reactive({ x: 0, y: 0 });
   const elementStartPos = reactive({ x: 0, y: 0 });
-  const currentElement = ref(null);
+  const originalTransform = ref("");
+  const savedPosition = ref(null);
 
-  const handleMouseDown = (e, elementId, elementRef) => {
+  const isInteractiveElement = (target) => {
+    const interactiveTags = ["A", "BUTTON", "INPUT", "TEXTAREA", "SELECT", "OPTION", "LABEL"];
+    if (interactiveTags.includes(target.tagName)) return true;
+    if (target.closest("a")) return true;
+    if (target.closest("button")) return true;
+    if (target.closest('[role="button"]')) return true;
+    if (target.closest('[class*="swiper"]')) return true;
+    if (target.closest('[class*="el-"]')) return true;
+    return false;
+  };
+
+  const handleMouseDown = (e) => {
+    if (!dragMode.value) return;
     if (e.button !== 0) return;
+
+    if (isInteractiveElement(e.target)) return;
+
     e.preventDefault();
     e.stopPropagation();
 
-    isDragging.value = true;
-    currentElement.value = { id: elementId, ref: elementRef };
+    if (!elementRef.value) return;
 
-    const rect = elementRef.getBoundingClientRect();
+    const rect = elementRef.value.getBoundingClientRect();
+    isDragging.value = true;
     dragStartPos.x = e.clientX;
     dragStartPos.y = e.clientY;
     elementStartPos.x = rect.left;
     elementStartPos.y = rect.top;
+
+    originalTransform.value = elementRef.value.style.transform || "";
+    elementRef.value.style.zIndex = "1000";
+    elementRef.value.style.transition = "none";
 
     document.addEventListener("mousemove", handleMouseMove);
     document.addEventListener("mouseup", handleMouseUp);
   };
 
   const handleMouseMove = (e) => {
-    if (!isDragging.value || !currentElement.value?.ref) return;
+    if (!isDragging.value || !elementRef.value) return;
 
     const dx = e.clientX - dragStartPos.x;
     const dy = e.clientY - dragStartPos.y;
 
-    const newX = elementStartPos.x + dx;
-    const newY = elementStartPos.y + dy;
-
-    currentElement.value.ref.style.position = "fixed";
-    currentElement.value.ref.style.left = `${newX}px`;
-    currentElement.value.ref.style.top = `${newY}px`;
-    currentElement.value.ref.style.zIndex = "1000";
-    currentElement.value.ref.style.transition = "none";
+    elementRef.value.style.transform = `translate(${dx}px, ${dy}px)`;
   };
 
   const handleMouseUp = () => {
@@ -46,9 +63,39 @@ export const useDraggable = () => {
     document.removeEventListener("mousemove", handleMouseMove);
     document.removeEventListener("mouseup", handleMouseUp);
 
-    if (currentElement.value) {
-      currentElement.value.ref.style.zIndex = "";
-      currentElement.value = null;
+    if (elementRef.value) {
+      const rect = elementRef.value.getBoundingClientRect();
+
+      savedPosition.value = {
+        id: elementId,
+        x: rect.left,
+        y: rect.top,
+        width: rect.width,
+        height: rect.height,
+        position: "fixed",
+      };
+
+      updateElementPosition(savedPosition.value);
+
+      elementRef.value.style.zIndex = "";
+      elementRef.value.style.transition = "";
+    }
+  };
+
+  const applySavedLayout = () => {
+    if (!layoutManager || !elementRef.value) return;
+
+    const savedLayout = layoutManager.getCurrentLayout();
+    if (!savedLayout || !savedLayout.elements) return;
+
+    const elementData = savedLayout.elements.find((el) => el.id === elementId);
+    if (elementData) {
+      elementRef.value.style.position = "fixed";
+      elementRef.value.style.left = `${elementData.x}px`;
+      elementRef.value.style.top = `${elementData.y}px`;
+      elementRef.value.style.width = elementData.width ? `${elementData.width}px` : "";
+      elementRef.value.style.zIndex = "100";
+      elementRef.value.style.transform = "";
     }
   };
 
@@ -59,7 +106,9 @@ export const useDraggable = () => {
 
   return {
     isDragging,
+    dragMode,
     handleMouseDown,
+    applySavedLayout,
   };
 };
 

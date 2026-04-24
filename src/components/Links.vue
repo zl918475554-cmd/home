@@ -1,5 +1,12 @@
 <template>
-  <div v-if="siteLinks[0]" class="links">
+  <div
+    ref="linksRef"
+    v-if="siteLinks[0]"
+    class="links"
+    :data-draggable-id="elementId"
+    :class="{ 'drag-enabled': dragMode }"
+    @mousedown="handleMouseDown"
+  >
     <div class="line">
       <Icon size="20">
         <Link />
@@ -48,8 +55,14 @@ import { mainStore } from "@/store";
 import { Swiper, SwiperSlide } from "swiper/vue";
 import { Pagination, Mousewheel } from "swiper/modules";
 import siteLinks from "@/assets/siteLinks.json";
+import { useElementDraggable } from "@/utils/draggable.js";
 
 const store = mainStore();
+const elementId = "element-links";
+
+const linksRef = ref(null);
+
+const { dragMode, handleMouseDown, applySavedLayout } = useElementDraggable(elementId, linksRef);
 
 // 计算网站链接
 const siteLinksList = computed(() => {
@@ -83,6 +96,7 @@ const jumpLink = (data) => {
 
 onMounted(() => {
   console.log(siteLinks);
+  applySavedLayout();
 });
 </script>
 
@@ -177,6 +191,11 @@ onMounted(() => {
     @media (max-width: 720px) {
       height: 180px;
     }
+  }
+
+  &.drag-enabled {
+    cursor: move;
+    user-select: none;
   }
 }
 </style>

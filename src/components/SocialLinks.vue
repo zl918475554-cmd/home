@@ -1,6 +1,12 @@
 <template>
   <!-- 社交链接 -->
-  <div class="social">
+  <div
+    ref="socialLinksRef"
+    class="social"
+    :data-draggable-id="elementId"
+    :class="{ 'drag-enabled': dragMode }"
+    @mousedown="handleMouseDown"
+  >
     <div class="link">
       <a
         v-for="item in socialLinks"
@@ -19,9 +25,18 @@
 
 <script setup>
 import socialLinks from "@/assets/socialLinks.json";
+import { useElementDraggable } from "@/utils/draggable.js";
 
-// 社交链接提示
+const elementId = "element-social-links";
+const socialLinksRef = ref(null);
+
+const { dragMode, handleMouseDown, applySavedLayout } = useElementDraggable(elementId, socialLinksRef);
+
 const socialTip = ref("通过这里联系我吧");
+
+onMounted(() => {
+  applySavedLayout();
+});
 </script>
 
 <style lang="scss" scoped>
@@ -83,6 +98,11 @@ const socialTip = ref("通过这里联系我吧");
         display: block;
       }
     }
+  }
+
+  &.drag-enabled {
+    cursor: move;
+    user-select: none;
   }
 }
 </style>
