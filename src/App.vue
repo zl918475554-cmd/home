@@ -6,10 +6,19 @@
   <!-- 主界面 -->
   <Transition name="fade" mode="out-in">
     <main id="main" v-if="store.imgLoadStatus">
+      <!-- 拖拽模式提示 -->
+      <Transition name="fade" mode="out-in">
+        <div v-show="store.dragMode" class="drag-mode-indicator">
+          <span class="drag-tip">拖拽模式已开启 - 拖拽元素调整位置</span>
+          <el-button type="primary" size="small" @click="saveCurrentPositions">保存位置</el-button>
+          <el-button type="danger" size="small" @click="resetLayout">重置布局</el-button>
+          <el-button type="warning" size="small" @click="toggleDragMode(false)">退出拖拽</el-button>
+        </div>
+      </Transition>
       <div class="container" v-show="!store.backgroundShow">
         <section class="all" v-show="!store.setOpenState">
-          <MainLeft />
-          <MainRight v-show="!store.boxOpenState" />
+          <MainLeft :drag-mode="store.dragMode" @position-change="handlePositionChange" />
+          <MainRight v-show="!store.boxOpenState" :drag-mode="store.dragMode" @position-change="handlePositionChange" />
           <Box v-show="store.boxOpenState" />
         </section>
         <section class="more" v-show="store.setOpenState" @click="store.setOpenState = false">
@@ -46,13 +55,65 @@ import Footer from "@/components/Footer.vue";
 import Box from "@/views/Box/index.vue";
 import MoreSet from "@/views/MoreSet/index.vue";
 import cursorInit from "@/utils/cursor.js";
+import { useLayoutManager } from "@/utils/draggable.js";
 import config from "@/../package.json";
 
 const store = mainStore();
+const layoutManager = useLayoutManager();
+
+// 存储元素位置
+const elementPositions = reactive({});
 
 // 页面宽度
 const getWidth = () => {
   store.setInnerWidth(window.innerWidth);
+};
+
+// 处理位置变化
+const handlePositionChange = (positionData) => {
+  elementPositions[positionData.id] = positionData;
+};
+
+// 保存当前位置
+const saveCurrentPositions = () => {
+  const elements = Object.values(elementPositions);
+  if (elements.length === 0) {
+    ElMessage({
+      message: "没有可保存的位置数据",
+      grouping: true,
+      duration: 2000,
+    });
+    return;
+  }
+  const layout = layoutManager.saveCurrentLayout(elements);
+  store.setLayoutConfig(layout);
+  ElMessage({
+    message: "位置已保存",
+    grouping: true,
+    duration: 2000,
+  });
+};
+
+// 重置布局
+const resetLayout = () => {
+  layoutManager.resetLayout();
+  store.setLayoutConfig(null);
+  elementPositions.value = {};
+  ElMessage({
+    message: "布局已重置，请刷新页面",
+    grouping: true,
+    duration: 2000,
+  });
+};
+
+// 切换拖拽模式
+const toggleDragMode = (value) => {
+  store.toggleDragMode(value);
+  ElMessage({
+    message: store.dragMode ? "拖拽模式已开启" : "拖拽模式已关闭",
+    grouping: true,
+    duration: 2000,
+  });
 };
 
 // 加载完成事件
@@ -137,6 +198,30 @@ onBeforeUnmount(() => {
   transition: transform 0.3s;
   animation: fade-blur-main-in 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   animation-delay: 0.5s;
+  .drag-mode-indicator {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(10px);
+    border-radius: 8px;
+    animation: fade 0.3s;
+    .drag-tip {
+      color: #fff;
+      font-size: 14px;
+      margin-right: 8px;
+    }
+    :deep(.el-button) {
+      font-size: 12px;
+      padding: 8px 12px;
+    }
+  }
   .container {
     width: 100%;
     height: 100vh;

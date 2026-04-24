@@ -25,6 +25,9 @@ export const mainStore = defineStore("main", {
       playerAutoplay: false, // 是否自动播放
       playerLoop: "all", // 循环播放 "all", "one", "none"
       playerOrder: "list", // 循环顺序 "list", "random"
+      dragMode: false, // 拖拽模式开关
+      layoutConfig: null, // 当前布局配置
+      layoutPresets: [], // 保存的布局预设
     };
   },
   getters: {
@@ -74,6 +77,18 @@ export const mainStore = defineStore("main", {
     setImgLoadStatus(value) {
       this.imgLoadStatus = value;
     },
+    // 切换拖拽模式
+    toggleDragMode(value) {
+      this.dragMode = value !== undefined ? value : !this.dragMode;
+    },
+    // 设置布局配置
+    setLayoutConfig(config) {
+      this.layoutConfig = config;
+    },
+    // 设置布局预设
+    setLayoutPresets(presets) {
+      this.layoutPresets = presets;
+    },
   },
   persist: {
     key: "data",
@@ -88,6 +103,8 @@ export const mainStore = defineStore("main", {
       "playerAutoplay",
       "playerLoop",
       "playerOrder",
+      "layoutConfig",
+      "layoutPresets",
     ],
   },
 });
