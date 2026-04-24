@@ -14,11 +14,60 @@ export const useElementDraggable = (elementId, elementRef) => {
   const isInteractiveElement = (target) => {
     const interactiveTags = ["A", "BUTTON", "INPUT", "TEXTAREA", "SELECT", "OPTION", "LABEL"];
     if (interactiveTags.includes(target.tagName)) return true;
-    if (target.closest("a")) return true;
-    if (target.closest("button")) return true;
-    if (target.closest('[role="button"]')) return true;
-    if (target.closest('[class*="swiper"]')) return true;
-    if (target.closest('[class*="el-"]')) return true;
+
+    const interactiveClasses = [
+      "swiper-button",
+      "swiper-pagination",
+      "swiper-scrollbar",
+      "el-button",
+      "el-input",
+      "el-select",
+      "el-checkbox",
+      "el-radio",
+      "el-switch",
+      "el-slider",
+      "el-upload",
+    ];
+
+    for (const cls of interactiveClasses) {
+      if (target.classList.contains(cls) || target.closest(`.${cls}`)) {
+        return true;
+      }
+    }
+
+    const parentA = target.closest("a");
+    const parentButton = target.closest("button");
+    const parentRoleButton = target.closest('[role="button"]');
+
+    if (parentA) {
+      const draggableParent = parentA.closest("[data-draggable-id]");
+      if (draggableParent) {
+        let parent = parentA.parentElement;
+        let isDirectChild = false;
+        while (parent && parent !== draggableParent) {
+          if (
+            parent.classList.contains("link") ||
+            parent.classList.contains("social") ||
+            parent.classList.contains("logo")
+          ) {
+            isDirectChild = true;
+            break;
+          }
+          parent = parent.parentElement;
+        }
+        return isDirectChild;
+      }
+      return true;
+    }
+
+    if (parentButton || parentRoleButton) {
+      const draggableParent = (parentButton || parentRoleButton).closest("[data-draggable-id]");
+      if (draggableParent) {
+        return false;
+      }
+      return true;
+    }
+
     return false;
   };
 

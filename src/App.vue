@@ -92,39 +92,44 @@ const saveCurrentPositions = () => {
 };
 
 const resetLayout = () => {
-  ElMessageBox.confirm("确定要重置布局为默认吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(() => {
-      layoutManager.resetLayout();
-      store.setLayoutConfig(null);
-      store.toggleDragMode(false);
-
-      const draggableElements = document.querySelectorAll("[data-draggable-id]");
-      draggableElements.forEach((el) => {
-        el.style.removeProperty("position");
-        el.style.removeProperty("left");
-        el.style.removeProperty("top");
-        el.style.removeProperty("width");
-        el.style.removeProperty("height");
-        el.style.removeProperty("z-index");
-        el.style.removeProperty("transform");
-        el.style.removeProperty("transition");
-      });
-
-      for (const key in elementPositions) {
-        delete elementPositions[key];
-      }
-
-      ElMessage({
-        message: "布局已重置，请刷新页面",
-        grouping: true,
-        duration: 2000,
-      });
+  setTimeout(() => {
+    ElMessageBox.confirm("确定要重置布局为默认吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      closeOnClickModal: false,
+      closeOnPressEscape: false,
     })
-    .catch(() => {});
+      .then(() => {
+        layoutManager.resetLayout();
+        store.setLayoutConfig(null);
+
+        const draggableElements = document.querySelectorAll("[data-draggable-id]");
+        draggableElements.forEach((el) => {
+          el.style.removeProperty("position");
+          el.style.removeProperty("left");
+          el.style.removeProperty("top");
+          el.style.removeProperty("width");
+          el.style.removeProperty("height");
+          el.style.removeProperty("z-index");
+          el.style.removeProperty("transform");
+          el.style.removeProperty("transition");
+        });
+
+        for (const key in elementPositions) {
+          delete elementPositions[key];
+        }
+
+        store.toggleDragMode(false);
+
+        ElMessage({
+          message: "布局已重置，请刷新页面",
+          grouping: true,
+          duration: 2000,
+        });
+      })
+      .catch(() => {});
+  }, 50);
 };
 
 const toggleDragMode = (value) => {
